@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>User Service</title>
+</head>
+<body>
+<h2>User Service</h2>
+<p>Выберите действие (1–6):</p>
+<ol>
+    <li>Показать всех пользователей</li>
+    <li>Получить пользователя по ID</li>
+    <li>Создать пользователя</li>
+    <li>Обновить пользователя</li>
+    <li>Удалить пользователя</li>
+    <li>Найти пользователя по e-mail</li>
+</ol>
+
+<label>Номер команды: <input type="number" id="cmd" min="1" max="6"></label>
+<div id="fields"></div>
+<button onclick="execute()">Выполнить</button>
+
+<h3>Результат:</h3>
+<pre id="result"></pre>
+
+<script>
+    const api = '/api/users';
+    const fields = document.getElementById('fields');
+    const result = document.getElementById('result');
+    const cmdInput = document.getElementById('cmd');
+
+    cmdInput.addEventListener('input', showFields);
+
+    function showFields() {
+        const cmd = Number(cmdInput.value);
+        fields.innerHTML = '';
+
+        if ([2, 4, 5].includes(cmd)) {
+            fields.innerHTML += '<p>ID: <input id="id"></p>';
+        }
+        if ([3, 4].includes(cmd)) {
+            fields.innerHTML += `
+                <p>Имя: <input id="name"></p>
+                <p>Email: <input id="email"></p>
+                <p>Возраст: <input id="age" type="number"></p>
+            `;
+        }
+        if (cmd === 6) {
+            fields.innerHTML += '<p>Email: <input id="email"></p>';
+        }
+    }
+
+    async function execute() {
+        const cmd = Number(cmdInput.value);
+        result.textContent = 'Выполняется...';
+        try {
+            let res;
+            switch (cmd) {
+                case 1:
+                    res = await fetch(api);
+                    break;
+                case 2:
+                    res = await fetch(`${api}/${document.getElementById('id').value}`);
+                    break;
+                case 3:
+                    res = await fetch(api, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            name: document.getElementById('name').value,
+                            email: document.getElementById('email').value,
+                            age: Number(document.getElementById('age').value)
+                        })
+                    });
+                    break;
+                case 4:
+                    res = await fetch(`${api}/${document.getElementById('id').value}`, {
+                        method: 'PUT',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            name: document.getElementById('name').value,
+                            email: document.getElementById('email').value,
+                            age: Number(document.getElementById('age').value)
+                        })
+                    });
+                    break;
+                case 5:
+                    res = await fetch(`${api}/${document.getElementById('id').value}`, {method: 'DELETE'});
+                    result.textContent = res.ok ? 'Пользователь удалён' : 'Ошибка удаления';
+                    return;
+
+                case 6:
+                    const email = document.getElementById('email').value;
+                    res = await fetch(`${api}/by-email?email=${encodeURIComponent(email)}`);
+                    break;
+
+                default:
+                    result.textContent = 'Введите число от 1 до 6';
+                    return;
+            }
+
+            if (!res.ok) {
+                result.textContent = `Ошибка ${res.status}`;
+                return;
+            }
+
+            const data = await res.json();
+            result.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+            result.textContent = 'Ошибка: ' + err;
+        }
+    }
+</script>
+</body>
+</html>
